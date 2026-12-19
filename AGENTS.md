@@ -123,6 +123,11 @@ Load the relevant skill before changing the corresponding area:
 - [openbsd-dry-run-and-review](.agents/skills/openbsd-dry-run-and-review/SKILL.md) -
   reviewing or "testing" changes without executing the workflow.
 
+## Security maintenance
+
+Keep the private report link in `.github/SECURITY.md` and the issue chooser
+aligned. Verify private reporting in GitHub before changing either link.
+
 ## GitHub Actions pin maintenance
 
 `.github/workflows/agent-knowledge-validation.yml` pins every external action
