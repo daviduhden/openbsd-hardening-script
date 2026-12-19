@@ -17,7 +17,7 @@ inside that scope unless the user explicitly asks for a different target.
 - `.agents/skills/` - task-specific procedures linked at the end of this file.
 
 There is no project build system, package manifest, or application test
-suite. The dedicated manual workflow runs only the read-only agent-validation
+suite. The manual validation workflow runs only the read-only agent-validation
 contract tests and worktree validation; no project CI checks are configured.
 
 ## Architecture
@@ -131,6 +131,10 @@ Review weekly Actions updates in `.github/dependabot.yml` against upstream
 release tags and keep each full SHA and version comment in sync.
 Keep the manual validation job within its 15-minute budget. Repeated
 dispatches at the same commit supersede earlier validation runs.
+Run `.github/workflows/shell-analysis.yml` manually after shell changes.
+Keep its file list aligned with the shipped scripts.
+Verify the ShellCheck archive checksum when updating the tool. Only the
+analysis job needs security event write access for SARIF uploads.
 
 ## GitHub Actions pin maintenance
 
