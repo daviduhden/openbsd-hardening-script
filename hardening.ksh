@@ -502,6 +502,15 @@ migrate_crontab() {
 	}' "$1"
 }
 
+has_upgrade_command() {
+	typeset found
+	found=$(awk '
+	/^[[:space:]]*#/ { next }
+	/(^|[[:space:];|&\/])(sysupgrade|pkg_add[[:space:]]+-u)([[:space:];|&]|$)/ { found = 1 }
+	END { print found + 0 }' "$1") || return 2
+	[ "$found" = 1 ]
+}
+
 configure_anacron() {
 	typeset cron_old cron_err cron_backup cron_new anacron_tmp anacron_backup
 	typeset local_file unattended=0
@@ -509,10 +518,12 @@ configure_anacron() {
 
 	for local_file in /etc/daily.local /etc/weekly.local /etc/monthly.local; do
 		[ -f "$local_file" ] || continue
-		if grep -Eq '^[[:space:]]*[^#[:space:]].*(sysupgrade|pkg_add[[:space:]]+-u)' \
-			"$local_file" 2>/dev/null; then
+		if has_upgrade_command "$local_file"; then
 			warn "$local_file contains an unattended upgrade command."
 			unattended=1
+		elif [ "$?" -ne 1 ]; then
+			error "Could not check $local_file for unattended upgrades."
+			return 1
 		fi
 	done
 	if [ "$unattended" -eq 1 ]; then

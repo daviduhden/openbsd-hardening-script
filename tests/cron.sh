@@ -27,3 +27,14 @@ cmp "$tmp/out" "$tmp/expected"
 test "$(grep -c 'Custom cron entry' "$tmp/warn")" = 4
 migrate_crontab "$tmp/out" >"$tmp/again" 2>"$tmp/warn"
 cmp "$tmp/out" "$tmp/again"
+
+sed -n '/^has_upgrade_command() {$/,/^}$/p' hardening.ksh >"$tmp/scan"
+# shellcheck disable=SC1091
+. "$tmp/scan"
+for line in 'sysupgrade' '  pkg_add -u' '/usr/sbin/sysupgrade -n' 'doas pkg_add -u'; do
+	printf '%s\n' "$line" >"$tmp/local"
+	has_upgrade_command "$tmp/local"
+done
+printf '%s\n' '# sysupgrade' '  # pkg_add -u' 'nosysupgrade' 'pkg_add example' >"$tmp/local"
+if has_upgrade_command "$tmp/local"; then exit 1; else test "$?" = 1; fi
+if has_upgrade_command "$tmp/missing" 2>/dev/null; then exit 1; else test "$?" = 2; fi

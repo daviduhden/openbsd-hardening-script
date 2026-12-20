@@ -45,7 +45,9 @@ The script takes no arguments.
   with `anacron -T`, and the previous anacrontab and root crontab are restored
   if installation fails. The script warns before continuing if local
   `/etc/daily.local`, `/etc/weekly.local` or `/etc/monthly.local` files contain
-  `sysupgrade` or `pkg_add -u`. It never invokes those upgrade commands itself.
+  `sysupgrade` or `pkg_add -u`. The check includes commands at the
+  start of a line and skips full-line comments. The script never invokes
+  those upgrade commands itself.
 
 ## Backups and failure handling
 

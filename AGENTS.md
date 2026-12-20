@@ -66,6 +66,7 @@ failure. The root crontab has a separate retained backup in `/root`.
 
 Use `sh tests/cron.sh` for extracted, unprivileged cron filters. Preserve custom
 entries and only deduplicate the two managed anacron schedules.
+Check both bare and absolute upgrade commands before changing cron jobs.
 
 There is no project build step or application test suite. The shared agent
 validator tests live in `tests/agent_knowledge_validator/`; do not invent
