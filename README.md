@@ -38,8 +38,9 @@ The script takes no arguments.
 - Configure the packaged `anacron` exactly for `/etc/daily`, `/etc/weekly` and
   `/etc/monthly`, comment their simple direct root-crontab entries to avoid
   duplicate execution, and invoke anacron at boot and daily. Compound crontab
-  lines that also run other commands are left unchanged with a warning so those
-  commands are not disabled. The previous `/etc/anacrontab` is backed up but
+  lines and custom anacron calls are preserved with a warning so those
+  commands are not disabled. Only the exact managed anacron schedules are
+  replaced. Check warnings for duplicate jobs. The previous `/etc/anacrontab` is backed up but
   custom jobs are not merged into the replacement. The candidate is validated
   with `anacron -T`, and the previous anacrontab and root crontab are restored
   if installation fails. The script warns before continuing if local

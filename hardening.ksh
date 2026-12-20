@@ -473,6 +473,35 @@ harden_malloc() {
 # Replace only direct standard daily/weekly/monthly cron invocations. Compound
 # lines are retained to avoid disabling their unrelated commands; the new
 # anacron file and root crontab are installed in stages with best-effort restore.
+# Only replace the two schedules we own. Other commands can use
+# anacron as a program or argument and must survive migration intact.
+migrate_crontab() {
+	awk '
+	/^[[:space:]]*#/ { print; next }
+	$1 == "@reboot" && $2 == "/usr/local/sbin/anacron" && $3 == "-ds" && NF == 3 { next }
+	$1 == "15" && $2 == "2" && $3 == "*" && $4 == "*" && $5 == "*" &&
+	    $6 == "/usr/local/sbin/anacron" && $7 == "-ds" && NF == 7 { next }
+	/(^|[[:space:]]|\/)anacron([[:space:]]|$)|\/etc\/(daily|weekly|monthly)([[:space:]]|$)/ {
+		cmd = $0
+		if ($1 ~ /^@/) {
+			sub(/^[[:space:]]*[^[:space:]]+[[:space:]]+/, "", cmd)
+		} else {
+			for (i = 1; i <= 5; i++)
+				sub(/^[[:space:]]*[^[:space:]]+[[:space:]]+/, "", cmd)
+		}
+		if (($1 ~ /^@/ || $1 ~ /^[0-9*]/) && cmd ~ /^((\/bin\/)?sh[[:space:]]+)?\/etc\/(daily|weekly|monthly)[[:space:]]*$/) {
+			print "# disabled in favour of anacron: " $0
+			next
+		}
+		print "[WARN] Custom cron entry preserved at line " NR "; check for duplicate jobs." > "/dev/stderr"
+	}
+	{ print }
+	END {
+		print "@reboot /usr/local/sbin/anacron -ds"
+		print "15 2 * * * /usr/local/sbin/anacron -ds"
+	}' "$1"
+}
+
 configure_anacron() {
 	typeset cron_old cron_err cron_backup cron_new anacron_tmp anacron_backup
 	typeset local_file unattended=0
@@ -520,23 +549,7 @@ configure_anacron() {
 		return 1
 	}
 	track_tmp "$cron_new"
-	if ! awk '
-	/^[[:space:]]*#/ { print; next }
-	/(^|[[:space:]]|\/)anacron([[:space:]]|$)/ { next }
-	/\/etc\/(daily|weekly|monthly)([[:space:]]|$)/ {
-		if ($0 ~ /&&|\|\||;|\|/) {
-			print "[WARN] direct job left unchanged because the line has multiple commands: " $0 > "/dev/stderr"
-			print
-		} else {
-			print "# disabled in favour of anacron: " $0
-		}
-		next
-	}
-	{ print }
-	END {
-		print "@reboot /usr/local/sbin/anacron -ds"
-		print "15 2 * * * /usr/local/sbin/anacron -ds"
-	}' "$cron_old" >"$cron_new"; then
+	if ! migrate_crontab "$cron_old" >"$cron_new"; then
 		error "Could not generate the new root crontab; it is unchanged."
 		return 1
 	fi

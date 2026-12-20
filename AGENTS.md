@@ -64,6 +64,9 @@ failure. The root crontab has a separate retained backup in `/root`.
 
 ## Commands
 
+Use `sh tests/cron.sh` for extracted, unprivileged cron filters. Preserve custom
+entries and only deduplicate the two managed anacron schedules.
+
 There is no project build step or application test suite. The shared agent
 validator tests live in `tests/agent_knowledge_validator/`; do not invent
 project build or test targets.
